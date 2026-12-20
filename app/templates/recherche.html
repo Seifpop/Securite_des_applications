@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Recherche - ShopVuln{% endblock %}
+{% block content %}
+<h1>Résultats pour : {{ q | safe }}</h1>
+{% if products %}
+  {% include "_produits.html" %}
+{% else %}
+  <p>Aucun produit trouvé.</p>
+{% endif %}
+{% endblock %}

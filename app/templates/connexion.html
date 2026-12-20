@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Connexion - ShopVuln{% endblock %}
+{% block content %}
+<h1>Connexion</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form class="panel" action="/login" method="post">
+  <label>Identifiant <input name="username" required></label>
+  <label>Mot de passe <input name="password" type="password"></label>
+  <button>Se connecter</button>
+</form>
+{% endblock %}

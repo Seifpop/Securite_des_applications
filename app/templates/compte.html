@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Mon compte - ShopVuln{% endblock %}
+{% block content %}
+<h1>Bienvenue {{ user.username }}</h1>
+<p>Adresse e-mail : <strong>{{ user.email }}</strong></p>
+
+<h2>Mes commandes</h2>
+{% if orders %}
+<table>
+  <tr><th>Numéro</th><th>Produit</th><th>Quantité</th></tr>
+  {% for o in orders %}
+  <tr><td><a href="/orders/{{ o.id }}">Commande {{ o.id }}</a></td><td>{{ o.name }}</td><td>{{ o.quantity }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>Aucune commande.</p>
+{% endif %}
+
+<h2>Changer mon adresse e-mail</h2>
+<form class="panel" action="/profile/email" method="post">
+  <label>Nouvelle adresse <input name="email" type="email" required></label>
+  <button>Enregistrer</button>
+</form>
+{% endblock %}

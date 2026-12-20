@@ -1,0 +1,15 @@
+name: shopvuln
+
+services:
+  web:
+    build: .
+    image: shopvuln
+    # 127.0.0.1 : l'application est accessible seulement depuis cette machine
+    ports:
+      - "127.0.0.1:5001:5000"
+    # Le code est lu directement dans le dossier « app »
+    volumes:
+      - ./app:/app:ro
+    # La base de données est en mémoire : elle repart de zéro à chaque redémarrage
+    tmpfs:
+      - /data:mode=1777

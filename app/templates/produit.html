@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} - ShopVuln{% endblock %}
+{% block content %}
+<h1>{{ product.name }}</h1>
+<p>{{ product.description }}</p>
+<p class="price">{{ '%.2f' | format(product.price) | replace('.', ',') }} €</p>
+
+<h2>Avis des clients</h2>
+{% for r in reviews %}
+  <div class="review"><strong>{{ r.author }}</strong><p>{{ r.comment | safe }}</p></div>
+{% else %}
+  <p>Aucun avis pour le moment.</p>
+{% endfor %}
+
+<h2>Donner mon avis</h2>
+<form class="panel" action="/product/{{ product.id }}/review" method="post">
+  <label>Votre nom <input name="author" required></label>
+  <label>Votre avis <textarea name="comment" rows="3" required></textarea></label>
+  <button>Publier</button>
+</form>
+{% endblock %}

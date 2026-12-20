@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Commande {{ order.id }} - ShopVuln{% endblock %}
+{% block content %}
+<h1>Commande {{ order.id }}</h1>
+<table>
+  <tr><th>Client</th><td>{{ order.username }}</td></tr>
+  <tr><th>Produit</th><td>{{ order.name }}</td></tr>
+  <tr><th>Quantité</th><td>{{ order.quantity }}</td></tr>
+  <tr><th>Prix unitaire</th><td>{{ '%.2f' | format(order.price) | replace('.', ',') }} €</td></tr>
+  <tr><th>Adresse de livraison</th><td>{{ order.address }}</td></tr>
+</table>
+{% endblock %}

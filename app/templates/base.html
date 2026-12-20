@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ShopVuln{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <a class="logo" href="/">ShopVuln</a>
+    <form class="search" action="/search" method="get">
+      <input name="q" placeholder="Rechercher un produit" aria-label="Rechercher un produit">
+      <button>Rechercher</button>
+    </form>
+    <nav>
+      {% if role == "admin" %}<a href="/admin">Administration</a>{% endif %}
+      {% if user %}
+        <a href="/profile">Mon compte ({{ user.username }})</a>
+        <a href="/logout">Déconnexion</a>
+      {% else %}
+        <a href="/login">Connexion</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+  <footer>Application de formation, volontairement vulnérable. Ne pas mettre en ligne.</footer>
+</body>
+</html>
