@@ -7,7 +7,7 @@
 
 <h2>Avis des clients</h2>
 {% for r in reviews %}
-  <div class="review"><strong>{{ r.author }}</strong><p>{{ r.comment | safe }}</p></div>
+  <div class="review"><strong>{{ r.author }}</strong><p>{{ r.comment }}</p></div>
 {% else %}
   <p>Aucun avis pour le moment.</p>
 {% endfor %}

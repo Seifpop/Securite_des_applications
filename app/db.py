@@ -1,9 +1,10 @@
 """La base de données de ShopVuln (SQLite)."""
-import hashlib
 import os
 import secrets
 import sqlite3
 from pathlib import Path
+
+from werkzeug.security import generate_password_hash
 
 DB_FILE = Path(os.environ.get("SHOPVULN_DATA", "/data")) / "shop.db"
 
@@ -52,7 +53,7 @@ def create_if_missing():
     conn = connect()
     conn.executescript(SCHEMA)
     for username, password, role, email in USERS:
-        password_hash = hashlib.md5(password.encode()).hexdigest()
+        password_hash = generate_password_hash(password)
         conn.execute("INSERT INTO users(username, password_hash, role, email) VALUES (?, ?, ?, ?)",
                      (username, password_hash, role, email))
     conn.executemany("INSERT INTO products(name, description, price) VALUES (?, ?, ?)", PRODUCTS)

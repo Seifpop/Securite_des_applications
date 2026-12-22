@@ -3,11 +3,12 @@
 Cette application est volontairement vulnérable.
 Elle ne doit jamais être installée sur un serveur accessible depuis Internet.
 """
-import hashlib
 import traceback
+import uuid
 
 from flask import Flask, abort, g, jsonify, make_response, redirect, render_template, request
 from werkzeug.exceptions import HTTPException
+from werkzeug.security import check_password_hash
 
 import db
 
@@ -31,10 +32,6 @@ def close_db(_error):
         conn.close()
 
 
-def hash_password(password):
-    return hashlib.md5(password.encode()).hexdigest()
-
-
 def current_user():
     """Retrouve l'utilisateur connecté grâce au cookie « sid »."""
     return get_db().execute(
@@ -46,14 +43,28 @@ def current_user():
 @app.context_processor
 def menu():
     """Données utilisées par le menu, sur toutes les pages."""
-    return {"user": current_user(), "role": request.cookies.get("role")}
+    user = current_user()
+    return {"user": user, "role": user["role"] if user else None}
 
 
 @app.errorhandler(Exception)
 def show_error(error):
     if isinstance(error, HTTPException):
         return render_template("message.html", title=f"Erreur {error.code}", text=error.description), error.code
-    return render_template("erreur.html", details=traceback.format_exc()), 500
+    reference = uuid.uuid4().hex[:8]
+    app.logger.error("erreur %s\n%s", reference, traceback.format_exc())
+    text = f"Une erreur est survenue. Référence : {reference}"
+    return render_template("message.html", title="Erreur 500", text=text), 500
+
+
+@app.after_request
+def security_headers(response):
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; object-src 'none'; base-uri 'none'; "
+        "form-action 'self'; frame-ancestors 'none'")
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "same-origin"
+    return response
 
 
 # --- La boutique ---------------------------------------------------------
@@ -67,8 +78,8 @@ def home():
 @app.get("/search")
 def search():
     q = request.args.get("q", "")
-    sql = f"SELECT * FROM products WHERE name LIKE '%{q}%'"
-    products = get_db().execute(sql).fetchall()
+    sql = "SELECT * FROM products WHERE name LIKE ?"
+    products = get_db().execute(sql, (f"%{q}%",)).fetchall()
     return render_template("recherche.html", q=q, products=products)
 
 
@@ -101,17 +112,16 @@ def login_page():
 @app.post("/login")
 def login():
     username = request.form["username"]
-    password_hash = hash_password(request.form["password"])
-    sql = f"SELECT * FROM users WHERE username = '{username}' AND password_hash = '{password_hash}'"
-    user = get_db().execute(sql).fetchone()
-    if user is None:
+    password = request.form["password"]
+    sql = "SELECT * FROM users WHERE username = ?"
+    user = get_db().execute(sql, (username,)).fetchone()
+    if user is None or not check_password_hash(user["password_hash"], password):
         return render_template("connexion.html", error="Identifiant ou mot de passe incorrect."), 401
 
     cursor = get_db().execute("INSERT INTO sessions(user_id) VALUES (?)", (user["id"],))
     get_db().commit()
     response = make_response(redirect("/profile"))
-    response.set_cookie("sid", str(cursor.lastrowid))
-    response.set_cookie("role", user["role"])
+    response.set_cookie("sid", str(cursor.lastrowid), httponly=True, samesite="Lax")
     return response
 
 
@@ -149,12 +159,13 @@ def change_email():
 
 @app.get("/orders/<int:order_id>")
 def order(order_id):
-    if current_user() is None:
+    user = current_user()
+    if user is None:
         return redirect("/login")
     row = get_db().execute(
         "SELECT orders.*, products.name, products.price, users.username FROM orders "
         "JOIN products ON products.id = orders.product_id JOIN users ON users.id = orders.user_id "
-        "WHERE orders.id = ?", (order_id,)
+        "WHERE orders.id = ? AND orders.user_id = ?", (order_id, user["id"])
     ).fetchone()
     if row is None:
         abort(404, "Cette commande n'existe pas.")
@@ -163,7 +174,8 @@ def order(order_id):
 
 @app.get("/admin")
 def admin():
-    if request.cookies.get("role") != "admin":
+    user = current_user()
+    if user is None or user["role"] != "admin":
         abort(403, "Cette page est réservée à l'administrateur.")
     users = get_db().execute("SELECT * FROM users").fetchall()
     return render_template("admin.html", users=users)
@@ -179,9 +191,12 @@ def api_products():
 
 @app.get("/api/orders/<int:order_id>")
 def api_order(order_id):
-    if current_user() is None:
+    user = current_user()
+    if user is None:
         return jsonify(error="Vous devez être connecté."), 401
-    row = get_db().execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+    row = get_db().execute(
+        "SELECT * FROM orders WHERE id = ? AND user_id = ?", (order_id, user["id"])
+    ).fetchone()
     if row is None:
         return jsonify(error="Cette commande n'existe pas."), 404
     return jsonify(dict(row))
@@ -189,9 +204,9 @@ def api_order(order_id):
 
 @app.get("/api/users/<int:user_id>")
 def api_user(user_id):
-    if current_user() is None:
+    user = current_user()
+    if user is None:
         return jsonify(error="Vous devez être connecté."), 401
-    row = get_db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
-    if row is None:
+    if user_id != user["id"]:
         return jsonify(error="Cet utilisateur n'existe pas."), 404
-    return jsonify(dict(row))
+    return jsonify(id=user["id"], username=user["username"], email=user["email"])
